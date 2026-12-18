@@ -1,0 +1,2005 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>自動語音鍵盤 ⇄ Wave(2.5 Lite英＋Google粵)＋3.5 Lite答覆</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#12151c;color:#e8ecf3;font-family:-apple-system,"PingFang HK","Noto Sans TC",sans-serif;overflow-x:hidden}
+body{display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0);padding-bottom:env(safe-area-inset-bottom,0)}
+
+#topbar{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:6px 8px;background:#090b10;border-bottom:1px solid #1f2533}
+#topbar button{background:#1f2736;color:#d6deee;border:1px solid #2e384d;border-radius:8px;padding:8px 10px;font-size:19px;font-weight:700;white-space:nowrap;cursor:pointer}
+#topbar button.okbtn{border-color:#266d48;color:#7dffb2}
+#topbar button.warnbtn{border-color:#e67e22;background:#4a280a;color:#ffd28a}
+#topbar button.onbtn{background:#1d4d38;border-color:#3ddc84;color:#9dffb8}
+#topbar button.tapbtn{background:#1c3252;border-color:#60a5fa;color:#bae6fd}
+#topbar .sp{flex:1}
+
+#apiPanel{display:none;flex-direction:column;gap:8px;padding:10px;background:#0e1118;border-bottom:2px solid #2b6cff}
+#apiPanel.open{display:flex}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#apiPanel select,#apiPanel input{min-width:0;background:#1d222d;border:1px solid #2c3342;color:#e8ecf3;border-radius:8px;padding:8px;font-size:18px}
+#apiPanel input#key{flex:1;min-width:150px}
+#apiPanel input.mInp{flex:1;min-width:130px}
+#apiPanel select.mSel{flex:1;min-width:150px}
+#apiPanel button{background:#2b6cff;color:#fff;border:0;border-radius:8px;padding:8px 12px;font-size:18px;font-weight:700;white-space:nowrap;cursor:pointer}
+#impBtn{width:100%;background:#7c4dff !important;padding:11px !important;font-size:20px !important}
+.mlbl{font-size:17px;color:#8a93a6;white-space:nowrap}
+
+/* 主捲動區 */
+#main{flex:1;min-height:0;overflow-y:auto;padding:8px 10px;display:flex;flex-direction:column;gap:10px}
+.box{background:#1b202b;border-radius:12px;padding:10px 12px;border-left:5px solid #3a465e;transition:box-shadow .2s,border-color .2s}
+.box.enBox{border-left-color:#3b82f6;background:#162030}
+.box.zhBox{border-left-color:#f59e0b;background:#241e18}
+.box.kbBox{border-left-color:#60a5fa;background:#161d2b}
+.box.kbBox.activePhase{border-left-color:#3b82f6;box-shadow:0 0 0 2px rgba(59,130,246,.45)}
+.box.repBox{border-left-color:#22c55e;background:#16261e}
+
+.boxHdr{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;flex-wrap:wrap}
+.boxTitle{font-size:21px;font-weight:700;color:#b8c7e0}
+.enBox .boxTitle{color:#93c5fd}
+.zhBox .boxTitle{color:#fcd34d}
+.kbBox .boxTitle{color:#93c5fd}
+.repBox .boxTitle{color:#86efac}
+.meta{font-size:17px;color:#8a93a6}
+
+.speakRow{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.enTxt{flex:1;color:#dbeafe;font-size:34px;font-weight:700;line-height:1.35;word-break:break-word}
+.zhTxt{color:#fef3c7;font-size:34px;font-weight:700;line-height:1.35;word-break:break-word}
+.spkBtn{background:rgba(255,255,255,.16);border:0;border-radius:10px;padding:8px 12px;font-size:24px;color:#fff;flex-shrink:0;cursor:pointer}
+.spkBtn:active{opacity:.7}
+.spkBtn.muted{opacity:.3}
+
+/* 即時語音鍵盤框 */
+#kbInput{width:100%;min-height:84px;background:#0d1118;color:#fff;border:2px solid #334155;border-radius:10px;padding:10px 12px;font-size:30px;font-weight:600;font-family:inherit;line-height:1.35;resize:none}
+#kbInput:focus{outline:none;border-color:#60a5fa}
+#kbInput.hearing{border-color:#ff4d4d;background:#1a1014}
+.kbBtns{display:flex;gap:8px;margin-top:8px}
+#kbSendBtn{flex:1;background:#2b6cff;color:#fff;border:0;border-radius:10px;padding:10px 14px;font-size:21px;font-weight:700;cursor:pointer}
+#kbSendBtn:active{opacity:.8}
+#kbClrBtn{background:#334155;color:#e2e8f0;border:0;border-radius:10px;padding:10px 16px;font-size:21px;font-weight:700;cursor:pointer}
+
+.repItem{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;background:#1f382b;border-radius:10px;padding:10px 12px;margin-top:8px}
+.repText{flex:1;min-width:0}
+.repText b{display:block;color:#a7f3d0;font-size:30px;font-weight:700;line-height:1.35;word-break:break-word}
+.repText small{display:block;color:#d1fae5;font-size:24px;margin-top:4px;line-height:1.35;word-break:break-word}
+
+.heardBar{font-size:22px;color:#e5e7eb;padding:8px 10px;background:#191f2c;border-radius:10px;border:1px solid #2b3548;word-break:break-word;line-height:1.35}
+.hist{font-size:22px;color:#b8c0d0;border-top:1px solid #2c3342;padding:8px 0;line-height:1.4}
+.hist span{color:#8b96ad}
+.msg{color:#8a93a6;font-size:24px;line-height:1.4}
+.err{color:#ff7b7b;word-break:break-all;font-size:21px;background:#2b1518;padding:8px 10px;border-radius:8px}
+.ok{color:#7bffb2;word-break:break-all;font-size:21px;background:#13291d;padding:8px 10px;border-radius:8px}
+
+/* 底部固定：狀態＋Wave波形＋三組拉桿＋控制列 */
+#mid{display:flex;flex-direction:column;gap:6px;padding:8px 10px;background:#090b10;border-top:2px solid #000}
+.statusRow{display:flex;align-items:center;gap:8px;font-size:19px;min-height:26px}
+.dot{width:14px;height:14px;border-radius:50%;background:#555;flex-shrink:0}
+.dot.kb{background:#3b82f6;animation:b 1s infinite}
+.dot.wave{background:#3ddc84;animation:b .7s infinite}
+.dot.voice{background:#ff3b3b;animation:b .4s infinite}
+@keyframes b{50%{opacity:.25}}
+#stTxt{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#dbe4f5;font-weight:700}
+
+.cycleBar{width:100%;height:7px;background:#1a202c;border-radius:4px;overflow:hidden}
+.cycleBar i{display:block;height:100%;width:0%;background:#3b82f6;transition:width 60ms linear,background .15s}
+.cycleBar i.waveBar{background:#3ddc84}
+.cycleBar i.rec{background:#ff4d4d}
+
+/* Wave 波形與動態門檻條（點擊波形盒可即時結束並翻譯） */
+.wavePanel{display:flex;flex-direction:column;gap:4px;background:#111622;border:1px solid #232d40;border-radius:10px;padding:5px 8px;transition:border-color .2s;cursor:pointer}
+.wavePanel.activeWave{border-color:#3ddc84;box-shadow:0 0 0 1px rgba(61,220,132,.35)}
+.waveTop{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:14px;color:#94a3b8;font-weight:700}
+#waveStateTxt{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#waveLvlTxt{white-space:nowrap;font-variant-numeric:tabular-nums;color:#cbd5e1}
+#wavePlayBtn{background:#1e293b;color:#93c5fd;border:1px solid #334155;border-radius:6px;padding:2px 8px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+#wavePlayBtn:disabled{opacity:.35;cursor:default}
+#waveCanvas{width:100%;height:38px;background:#0a0e17;border-radius:6px;display:block}
+.meterWrap{position:relative;height:10px;background:#0a0e17;border-radius:5px;overflow:hidden}
+.meterFill{height:100%;width:0%;background:linear-gradient(90deg,#22c55e,#f59e0b,#ef4444);transition:width 35ms linear}
+.meterNoise{position:absolute;top:0;bottom:0;left:0;width:0%;background:rgba(148,163,184,.28);z-index:1;pointer-events:none}
+.meterTh{position:absolute;top:0;bottom:0;width:3px;background:#ff3b30;box-shadow:0 0 6px #ff3b30;z-index:3}
+.meterStopTh{position:absolute;top:0;bottom:0;width:2px;background:#facc15;box-shadow:0 0 4px #facc15;z-index:2;display:none}
+
+/* 三組拉桿 */
+.slidersBox{display:flex;flex-direction:column;gap:5px;background:#121722;border:1px solid #232d40;border-radius:10px;padding:6px 10px}
+.sliderRow{display:flex;align-items:center;gap:8px}
+.sliderLbl{font-size:17px;font-weight:700;color:#93c5fd;white-space:nowrap;min-width:120px;font-variant-numeric:tabular-nums}
+.sliderLbl.waveLbl{color:#6ee7b7}
+.sliderLbl.sensLbl{color:#fcd34d}
+.sliderRow input[type="range"]{flex:1;height:24px;cursor:pointer;accent-color:#3b82f6}
+#waveSecRange{accent-color:#3ddc84}
+#sensRange{accent-color:#f59e0b}
+
+.ctrlRow{display:flex;align-items:center;gap:6px;width:100%}
+#toggleListen{flex:1;border:0;border-radius:20px;padding:10px 10px;font-size:19px;font-weight:700;color:#fff;background:#d9822b;white-space:nowrap;cursor:pointer}
+#toggleListen.paused{background:#2bb673}
+#sttLangBtn{border:1px solid #3c527a;border-radius:20px;padding:10px 10px;font-size:18px;font-weight:700;color:#dbeafe;background:#1c283d;white-space:nowrap;cursor:pointer}
+#switchPhaseBtn{border:1px solid #3c527a;border-radius:20px;padding:10px 10px;font-size:18px;font-weight:700;color:#dbeafe;background:#1c283d;white-space:nowrap;cursor:pointer}
+#toneBtn{background:#1e293b;color:#cbd5e1;border:1px solid #334155;border-radius:20px;padding:10px 10px;font-size:18px;font-weight:700;white-space:nowrap;cursor:pointer}
+#toneBtn.on{background:#1d4d38;border-color:#3ddc84;color:#9dffb8}
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <button id="toggleApi">📂 匯入JSON</button>
+  <button id="autoSpeakBtn">🔇 英文朗讀:關</button>
+  <span class="sp"></span>
+  <button id="clrBtn">🗑 清除</button>
+</div>
+
+<div id="apiPanel">
+  <div class="row">
+    <button id="impBtn">📂 揀選服務帳戶 .json 檔案</button>
+    <input id="jsonFile" type="file" accept=".json,application/json,text/plain" style="display:none">
+  </div>
+  <div class="row">
+    <select id="mode">
+      <option value="sa">服務帳戶JSON</option>
+      <option value="vertex">Cloud抵免Key</option>
+      <option value="aistudio">AI Studio</option>
+    </select>
+    <input id="key" type="password" placeholder="或直接貼上 JSON / Key">
+  </div>
+  <div class="row">
+    <span class="mlbl">Wave模型:</span>
+    <select id="modWavePreset" class="mSel">
+      <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite（推薦：極速聽音＋譯英）</option>
+      <option value="gemini-2.5-flash">gemini-2.5-flash（快＋準確）</option>
+      <option value="gemini-2.5-pro">gemini-2.5-pro（最準確）</option>
+      <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite（後備高速）</option>
+      <option value="gemini-3.5-flash">gemini-3.5-flash（標準）</option>
+      <option value="__custom__">自訂模型名稱…</option>
+    </select>
+  </div>
+  <div class="row">
+    <span class="mlbl">模型ID:</span>
+    <input id="modWave" class="mInp" type="text" placeholder="gemini-2.5-flash-lite">
+    <select id="waveTransMode">
+      <option value="hybrid">Wave譯法:模型譯英＋Google譯中文</option>
+      <option value="gt">Wave譯法:模型純聽寫＋Google譯雙語</option>
+      <option value="direct">Wave譯法:模型直譯雙語</option>
+    </select>
+  </div>
+  <div class="row">
+    <span class="mlbl">答覆模型:</span>
+    <input id="modRep" class="mInp" type="text" placeholder="gemini-3.5-flash-lite">
+    <span class="mlbl">節點:</span>
+    <select id="regionSel">
+      <option value="global">global</option>
+      <option value="asia-east1">asia-east1</option>
+    </select>
+  </div>
+  <div class="row">
+    <button id="saveApi">儲存設定</button>
+    <button id="testApi" style="background:#2bb673">測試連線</button>
+  </div>
+</div>
+
+<div id="main">
+  <div id="msgBox"></div>
+  <div class="heardBar" id="heardBar">👂 收到內容：正在自動啟動①語音鍵盤錄音…</div>
+
+  <!-- 1. 英國英文翻譯 -->
+  <div class="box enBox">
+    <div class="boxHdr">
+      <span class="boxTitle">🇬🇧 英國英文翻譯（en-GB）</span>
+      <span class="meta" id="enMeta">Wave: 2.5 Lite / 鍵盤: Google</span>
+    </div>
+    <div class="speakRow">
+      <div class="enTxt" id="enOut">一打開已自動啟動語音鍵盤錄音，請直接講話…</div>
+      <button class="spkBtn muted" id="speakEnBtn" title="朗讀英國英文">🔇</button>
+    </div>
+  </div>
+
+  <!-- 2. 香港口音廣東話翻譯（Google Translate） -->
+  <div class="box zhBox">
+    <div class="boxHdr">
+      <span class="boxTitle">🇭🇰 香港口音廣東話翻譯（Google Translate）</span>
+      <span class="meta" id="zhMeta">Google Translate (yue)</span>
+    </div>
+    <div class="zhTxt" id="zhOut">等待語音輸入…</div>
+  </div>
+
+  <!-- ① 自動語音鍵盤框（停 0.5 秒即翻譯並觸發 Wave） -->
+  <div class="box kbBox" id="kbBox">
+    <div class="boxHdr">
+      <span class="boxTitle">🎙 ① 語音鍵盤錄音框（停 0.5 秒即譯 → 觸發 Wave）</span>
+      <span class="meta" id="kbMeta">自動收音中（亦可點框打字）</span>
+    </div>
+    <textarea id="kbInput" rows="2" enterkeyhint="send" placeholder="直接講嘢就會自動出字，停口 0.5 秒開始翻譯並觸發 Wave…"></textarea>
+    <div class="kbBtns">
+      <button id="kbSendBtn">📤 立即翻譯並觸發 Wave</button>
+      <button id="kbClrBtn">清空</button>
+    </div>
+  </div>
+
+  <!-- 3. 建議答覆 -->
+  <div class="box repBox">
+    <div class="boxHdr">
+      <span class="boxTitle">💬 建議答覆（英式）</span>
+      <span class="meta" id="repMeta">gemini-3.5-flash-lite</span>
+    </div>
+    <div id="repList"><div class="msg">收到語音後會自動產生 3 句答覆…</div></div>
+  </div>
+
+  <!-- 最近紀錄 -->
+  <div class="box">
+    <div class="boxHdr"><span class="boxTitle">🕒 最近對話紀錄</span></div>
+    <div id="histList"><div class="msg">暫時沒有</div></div>
+  </div>
+</div>
+
+<!-- 底部固定：狀態列 ＋ Wave波形 ＋ 3條記憶拉桿 ＋ 控制鈕 -->
+<div id="mid">
+  <div class="statusRow">
+    <div class="dot" id="dot"></div>
+    <span id="stTxt">正在啟動①語音鍵盤錄音…</span>
+  </div>
+  <div class="cycleBar"><i id="cycBar"></i></div>
+
+  <!-- ② Wave 即時波形（講完停口0.5秒自動譯；點一下波形盒亦可即譯） -->
+  <div class="wavePanel" id="wavePanel" title="Wave 收音時點一下即刻翻譯">
+    <div class="waveTop">
+      <span id="waveStateTxt">🌊 ② Wave 待機（鍵盤完成後自動觸發）</span>
+      <span id="waveLvlTxt">量0 底0/檻0</span>
+      <button id="wavePlayBtn" disabled>▶ 試聽</button>
+    </div>
+    <canvas id="waveCanvas" width="600" height="76"></canvas>
+    <div class="meterWrap">
+      <div class="meterNoise" id="meterNoise"></div>
+      <div class="meterFill" id="meterFill"></div>
+      <div class="meterStopTh" id="meterStopTh"></div>
+      <div class="meterTh" id="meterThreshold" style="left:12%"></div>
+    </div>
+  </div>
+
+  <!-- 3組記憶拉桿：鍵盤時間 / Wave上限時間 / 靈敏度 -->
+  <div class="slidersBox">
+    <div class="sliderRow">
+      <span class="sliderLbl">🎙 鍵盤 <span id="kbSecVal">6.0</span>s</span>
+      <input id="kbSecRange" type="range" min="3" max="20" step="0.5">
+    </div>
+    <div class="sliderRow">
+      <span class="sliderLbl waveLbl">🌊 Wave <span id="waveSecVal">8.0</span>s</span>
+      <input id="waveSecRange" type="range" min="2" max="15" step="0.5">
+    </div>
+    <div class="sliderRow">
+      <span class="sliderLbl sensLbl">🎚️ 靈敏 <span id="sensVal">75</span></span>
+      <input id="sensRange" type="range" min="1" max="100" step="1">
+    </div>
+  </div>
+
+  <div class="ctrlRow">
+    <button id="toggleListen">⏸ 暫停</button>
+    <button id="sttLangBtn">🇭🇰 廣東話</button>
+    <button id="switchPhaseBtn">⏭ 切換</button>
+    <button id="toneBtn" class="on">🔔</button>
+  </div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const keyEl=$('key'), modeEl=$('mode'), modRepEl=$('modRep'), modWaveEl=$('modWave');
+const modWavePresetEl=$('modWavePreset'), waveTransModeEl=$('waveTransMode'), regEl=$('regionSel');
+const kbSecEl=$('kbSecRange'), waveSecEl=$('waveSecRange'), sensEl=$('sensRange');
+const waveCanvas=$('waveCanvas'), waveCtx=waveCanvas.getContext('2d');
+
+/* ========= 讀取與記憶設定（預設：Wave 英文用 gemini-2.5-flash-lite ＋ 中文用 Google Translate） ========= */
+modeEl.value=localStorage.getItem('gmode')||'sa';
+keyEl.value=localStorage.getItem('gkey')||'';
+modWaveEl.value=localStorage.getItem('gmod_wave_v4')||'gemini-2.5-flash-lite';
+waveTransModeEl.value=localStorage.getItem('gwave_tmode_v2')||'hybrid';
+modRepEl.value=localStorage.getItem('gmod_rep')||'gemini-3.5-flash-lite';
+regEl.value=localStorage.getItem('gregion')||'global';
+
+function syncWavePresetDropdown(){
+  const val=modWaveEl.value.trim();
+  const matched=[...modWavePresetEl.options].some(o=>o.value===val&&o.value!=='__custom__');
+  modWavePresetEl.value=matched?val:'__custom__';
+}
+syncWavePresetDropdown();
+
+modWavePresetEl.onchange=()=>{
+  if(modWavePresetEl.value!=='__custom__'){
+    modWaveEl.value=modWavePresetEl.value;
+    localStorage.setItem('gmod_wave_v4',modWaveEl.value);
+    waveModelFailedMap={};
+    showMsg('✅ Wave 模型已切換為：'+modWaveEl.value,true);
+  }else{
+    modWaveEl.focus();
+  }
+};
+modWaveEl.oninput=()=>{
+  syncWavePresetDropdown();
+};
+waveTransModeEl.onchange=()=>{
+  localStorage.setItem('gwave_tmode_v2',waveTransModeEl.value);
+};
+
+let kbSec=Math.min(20,Math.max(3,parseFloat(localStorage.getItem('gkb_sec_v3')||'6')||6));
+let waveSec=Math.min(15,Math.max(2,parseFloat(localStorage.getItem('gwave_sec_v3')||'8')||8));
+let waveSens=Math.min(100,Math.max(1,parseInt(localStorage.getItem('gwave_sens_v6')||'75',10)||75));
+let sttLang=localStorage.getItem('gstt_lang_v5')||'yue-Hant-HK';
+
+kbSecEl.value=String(kbSec);
+$('kbSecVal').textContent=kbSec.toFixed(1);
+waveSecEl.value=String(waveSec);
+$('waveSecVal').textContent=waveSec.toFixed(1);
+sensEl.value=String(waveSens);
+$('sensVal').textContent=String(waveSens);
+
+let softToneOn=(localStorage.getItem('gsoft_tone')??'1')==='1';
+let speakMode=localStorage.getItem('gspeak_mode_v2')||'off';
+let autoLoop=true;
+let curEnText='';
+let lastReplies=[];
+const hist=[];
+let latestJobId=0;
+let waveModelFailedMap={};
+let lastWaveSummary='🌊 ② Wave 待機（鍵盤完成後自動觸發）';
+let lastWaveBlobUrl='';
+let lastWaveAudioEl=null;
+
+/* ========= 全局單一 AudioContext ========= */
+let sharedAudioCtx=null;
+function ensureAudioCtxUnlocked(){
+  try{
+    if(!sharedAudioCtx||sharedAudioCtx.state==='closed'){
+      sharedAudioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    }
+    if(sharedAudioCtx.state==='suspended'){
+      sharedAudioCtx.resume().catch(()=>{});
+    }
+  }catch(_){}
+  return sharedAudioCtx;
+}
+
+/* ========= 去直流偏移（DC-removed）自適應開口/停口門檻 ========= */
+const RMS_FULL_SCALE = 0.12;
+let waveNoiseFloor = 0.003;
+
+function getSensMargin(){
+  const s=Math.max(1,Math.min(100,waveSens));
+  if(s>=100)return 0.003;
+  return 0.0035 + 0.052 * Math.pow((100 - s) / 99, 2.0);
+}
+
+function getDynamicStartThreshold(noise){
+  const nf=Math.max(0.0005,noise||0.002);
+  return Math.max(nf * 1.9 + 0.003, nf + getSensMargin());
+}
+
+function getDynamicStopThreshold(noise, speechPeak, startTh){
+  const nf=Math.max(0.0005,noise||0.002);
+  const byNoise = nf * 1.45 + 0.002;
+  const byPeak = speechPeak * 0.36;
+  return Math.max(byNoise, Math.min(byPeak, Math.max(startTh * 1.5, byNoise * 1.3)));
+}
+
+function syncThresholdUI(curRms=0, noiseRms=waveNoiseFloor, startTh=null, stopTh=null){
+  const th = startTh!==null ? startTh : getDynamicStartThreshold(noiseRms);
+  const thPct=Math.min(98,Math.max(2,(th/RMS_FULL_SCALE)*100));
+  const noisePct=Math.min(95,Math.max(0,(noiseRms/RMS_FULL_SCALE)*100));
+  $('meterThreshold').style.left=thPct.toFixed(1)+'%';
+  $('meterNoise').style.width=noisePct.toFixed(1)+'%';
+
+  if(stopTh!==null){
+    const stPct=Math.min(98,Math.max(1,(stopTh/RMS_FULL_SCALE)*100));
+    $('meterStopTh').style.display='block';
+    $('meterStopTh').style.left=stPct.toFixed(1)+'%';
+  }else{
+    $('meterStopTh').style.display='none';
+  }
+
+  const curScore=Math.min(100,Math.round((curRms/RMS_FULL_SCALE)*100));
+  const nfScore=Math.min(100,Math.round((noiseRms/RMS_FULL_SCALE)*100));
+  const thScore=Math.min(100,Math.round((th/RMS_FULL_SCALE)*100));
+  if(stopTh!==null){
+    const stopScore=Math.min(100,Math.round((stopTh/RMS_FULL_SCALE)*100));
+    $('waveLvlTxt').textContent=`量${curScore} 停${stopScore}`;
+  }else{
+    $('waveLvlTxt').textContent=`量${curScore} 底${nfScore}/檻${thScore}`;
+  }
+}
+syncThresholdUI(0,waveNoiseFloor);
+
+function syncTopUI(){
+  const hasKey=!!keyEl.value.trim();
+  $('toggleApi').textContent=hasKey?'⚙️ JSON已設✓':'📂 匯入JSON';
+  $('toggleApi').classList.toggle('okbtn',hasKey);
+  $('toggleApi').classList.toggle('warnbtn',!hasKey);
+
+  const btn=$('autoSpeakBtn');
+  btn.classList.remove('onbtn','tapbtn');
+  if(speakMode==='off'){
+    btn.textContent='🔇 英文朗讀:關';
+  }else if(speakMode==='tap'){
+    btn.textContent='👆 點🔊讀英';
+    btn.classList.add('tapbtn');
+  }else{
+    btn.textContent='🔊 自動讀英:開';
+    btn.classList.add('onbtn');
+  }
+
+  $('sttLangBtn').textContent=sttLang==='yue-Hant-HK'?'🇭🇰 廣東話':'🇬🇧 英文';
+
+  $('toneBtn').textContent=softToneOn?'🔔':'🔕';
+  $('toneBtn').classList.toggle('on',softToneOn);
+
+  const isOff=(speakMode==='off');
+  $('speakEnBtn').textContent=isOff?'🔇':'🔊';
+  $('speakEnBtn').classList.toggle('muted',isOff);
+  document.querySelectorAll('.repSpkBtn').forEach(b=>{
+    b.textContent=isOff?'🔇':'🔊';
+    b.classList.toggle('muted',isOff);
+  });
+}
+syncTopUI();
+if(!keyEl.value.trim())$('apiPanel').classList.add('open');
+
+$('toggleApi').onclick=()=>{ensureAudioCtxUnlocked();$('apiPanel').classList.toggle('open');};
+$('autoSpeakBtn').onclick=()=>{
+  ensureAudioCtxUnlocked();
+  speakMode=speakMode==='off'?'tap':(speakMode==='tap'?'auto':'off');
+  localStorage.setItem('gspeak_mode_v2',speakMode);
+  if(speakMode==='off')stopAllSpeech();
+  syncTopUI();
+};
+
+$('toneBtn').onclick=()=>{
+  ensureAudioCtxUnlocked();
+  softToneOn=!softToneOn;
+  localStorage.setItem('gsoft_tone',softToneOn?'1':'0');
+  syncTopUI();
+  if(softToneOn)playSoftCue('kb');
+};
+
+$('sttLangBtn').onclick=()=>{
+  ensureAudioCtxUnlocked();
+  sttLang=sttLang==='yue-Hant-HK'?'en-GB':'yue-Hant-HK';
+  localStorage.setItem('gstt_lang_v5',sttLang);
+  syncTopUI();
+  if(autoLoop&&phase==='keyboard'&&!manualTyping&&!ttsBusy){
+    enterKeyboardPhase();
+  }
+};
+
+kbSecEl.oninput=()=>{
+  ensureAudioCtxUnlocked();
+  kbSec=Math.min(20,Math.max(3,parseFloat(kbSecEl.value)||6));
+  $('kbSecVal').textContent=kbSec.toFixed(1);
+  localStorage.setItem('gkb_sec_v3',String(kbSec));
+};
+
+waveSecEl.oninput=()=>{
+  ensureAudioCtxUnlocked();
+  waveSec=Math.min(15,Math.max(2,parseFloat(waveSecEl.value)||8));
+  $('waveSecVal').textContent=waveSec.toFixed(1);
+  localStorage.setItem('gwave_sec_v3',String(waveSec));
+};
+
+sensEl.oninput=()=>{
+  ensureAudioCtxUnlocked();
+  waveSens=Math.min(100,Math.max(1,parseInt(sensEl.value,10)||75));
+  $('sensVal').textContent=String(waveSens);
+  localStorage.setItem('gwave_sens_v6',String(waveSens));
+  syncThresholdUI(0,waveNoiseFloor);
+};
+
+$('wavePlayBtn').onclick=e=>{
+  e.stopPropagation();
+  ensureAudioCtxUnlocked();
+  if(!lastWaveBlobUrl)return;
+  try{
+    if(lastWaveAudioEl){lastWaveAudioEl.pause();lastWaveAudioEl=null;}
+    lastWaveAudioEl=new Audio(lastWaveBlobUrl);
+    lastWaveAudioEl.play().catch(err=>showMsg('試聽播放失敗：'+err.message,false));
+  }catch(_){}
+};
+
+$('wavePanel').onclick=e=>{
+  if(e.target===$('wavePlayBtn'))return;
+  ensureAudioCtxUnlocked();
+  if(phase==='wave'){
+    waveVoiceTriggered=true;
+    finishWavePhase('tap');
+  }
+};
+
+$('clrBtn').onclick=()=>{
+  ensureAudioCtxUnlocked();
+  stopAllSpeech();
+  $('kbInput').value='';
+  $('kbInput').classList.remove('hearing');
+  $('heardBar').textContent='👂 收到內容：已清除';
+  $('enOut').textContent='等待語音輸入…';
+  $('zhOut').textContent='等待語音輸入…';
+  $('repList').innerHTML='<div class="msg">已清除紀錄</div>';
+  $('histList').innerHTML='<div class="msg">暫時沒有</div>';
+  curEnText='';lastReplies=[];hist.length=0;
+};
+
+/* ========= 極細聲柔和提示音 ========= */
+function playSoftCue(type){
+  if(!softToneOn)return;
+  try{
+    const ctx=ensureAudioCtxUnlocked();
+    if(!ctx||ctx.state!=='running')return;
+    const now=ctx.currentTime;
+    const osc=ctx.createOscillator();
+    const gain=ctx.createGain();
+    osc.type='sine';
+    const freq=type==='wave'?560:(type==='send'?680:440);
+    osc.frequency.setValueAtTime(freq,now);
+
+    gain.gain.setValueAtTime(0.0001,now);
+    gain.gain.linearRampToValueAtTime(0.015,now+0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001,now+0.055);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now+0.06);
+  }catch(_){}
+}
+
+/* =========================================================
+   核心循環：
+   ① 自動語音鍵盤錄音（停 0.5 秒即譯 → 觸發 Wave）
+   ② Wave 錄音（去 DC Offset ＋ 講完停口 0.5 秒自動收隊）
+      → gemini-2.5-flash-lite 極速出原文＋英國英文
+      → Google Translate 即時譯香港廣東話（中文）
+   ③ 自動重開 ① 鍵盤語音
+   ========================================================= */
+const KB_SILENCE_MS = 500;
+const WAVE_SILENCE_MS = 500;
+const WAVE_CALIB_MS = 180;
+const WAVE_MIN_SPEECH_MS = 200;
+const KB_TO_WAVE_MS = 340;
+const WAVE_TO_KB_MS = 280;
+
+let phase='idle'; // 'idle' | 'keyboard' | 'wave' | 'switching'
+let phaseEpoch=0;
+let roundNum=1;
+let phaseEndTimer=null;
+let phaseTicker=null;
+let kbSilenceTimer=null;
+let sttRetryTimer=null;
+let manualTyping=false;
+
+// Google SpeechRecognition
+let sttRec=null;
+let hasSpeechInKb=false;
+let latestTranscript='';
+let kbDeadline=0;
+let sttRetryCount=0;
+
+// Wave 物件
+let waveStream=null;
+let waveSrcNode=null;
+let waveAnalyser=null;
+let waveFloatBuf=null;
+let waveByteBuf=null;
+let waveRecorder=null;
+let waveMediaChunks=[];
+let waveRaf=null;
+let waveVoiceTriggered=false;
+let waveFirstVoiceAt=0;
+let waveLastVoiceAt=0;
+let waveSpeechPeak=0;
+let wavePeakRms=0;
+let waveSmoothRms=0;
+let waveStartPerf=0;
+let waveCalibDone=false;
+let waveCalibSamples=[];
+
+function drawIdleWave(){
+  const w=waveCanvas.width, h=waveCanvas.height;
+  waveCtx.fillStyle='#0a0e17';
+  waveCtx.fillRect(0,0,w,h);
+  waveCtx.strokeStyle='#273247';
+  waveCtx.lineWidth=2;
+  waveCtx.beginPath();
+  waveCtx.moveTo(0,h/2);
+  waveCtx.lineTo(w,h/2);
+  waveCtx.stroke();
+  $('meterFill').style.width='0%';
+  syncThresholdUI(0,waveNoiseFloor,null,null);
+}
+drawIdleWave();
+
+function clearAllTimers(){
+  if(phaseEndTimer){clearTimeout(phaseEndTimer);phaseEndTimer=null;}
+  if(phaseTicker){clearInterval(phaseTicker);phaseTicker=null;}
+  if(kbSilenceTimer){clearTimeout(kbSilenceTimer);kbSilenceTimer=null;}
+  if(sttRetryTimer){clearTimeout(sttRetryTimer);sttRetryTimer=null;}
+}
+
+function stopGoogleSpeechOnly(){
+  if(sttRec){
+    try{
+      sttRec.onstart=null;
+      sttRec.onresult=null;
+      sttRec.onerror=null;
+      sttRec.onend=null;
+      sttRec.abort();
+    }catch(_){}
+    sttRec=null;
+  }
+}
+
+function stopGoogleSpeechAndWait(){
+  return new Promise(resolve=>{
+    if(!sttRec){resolve();return;}
+    const rec=sttRec;
+    sttRec=null;
+    let done=false;
+    const finish=()=>{if(!done){done=true;resolve();}};
+    const guard=setTimeout(finish,280);
+    try{
+      rec.onstart=null;
+      rec.onresult=null;
+      rec.onerror=()=>{clearTimeout(guard);finish();};
+      rec.onend=()=>{clearTimeout(guard);finish();};
+      rec.stop();
+    }catch(_){
+      try{rec.abort();}catch(__){}
+      clearTimeout(guard);
+      finish();
+    }
+  });
+}
+
+function releaseWaveHardware(){
+  if(waveRaf){cancelAnimationFrame(waveRaf);waveRaf=null;}
+  if(waveAnalyser){
+    try{waveAnalyser.disconnect();}catch(_){}
+    waveAnalyser=null;
+  }
+  if(waveSrcNode){
+    try{waveSrcNode.disconnect();}catch(_){}
+    waveSrcNode=null;
+  }
+  if(waveRecorder&&waveRecorder.state!=='inactive'){
+    try{waveRecorder.onstop=null;waveRecorder.stop();}catch(_){}
+  }
+  waveRecorder=null;
+  if(waveStream){
+    waveStream.getTracks().forEach(t=>t.stop());
+    waveStream=null;
+  }
+  $('wavePanel').classList.remove('activeWave');
+}
+
+function stopLoopUI(msg){
+  phaseEpoch++;
+  phase='idle';
+  manualTyping=false;
+  clearAllTimers();
+  stopGoogleSpeechOnly();
+  releaseWaveHardware();
+  drawIdleWave();
+  $('kbBox').classList.remove('activePhase');
+  $('kbInput').classList.remove('hearing');
+  $('dot').className='dot';
+  $('cycBar').className='';
+  $('cycBar').style.width='0%';
+  $('stTxt').textContent=msg||'⏸ 已暫停交替循環';
+  $('waveStateTxt').textContent='🌊 ② Wave 已停止';
+}
+
+/* --- 階段 ①：自動啟動 Google 語音鍵盤錄音 --- */
+function enterKeyboardPhase(){
+  if(!autoLoop||ttsBusy)return;
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){
+    $('dot').className='dot';
+    $('stTxt').textContent='❌ 此瀏覽器不支援 Google 語音識別，請用 Chrome';
+    return;
+  }
+
+  const myEpoch=++phaseEpoch;
+  clearAllTimers();
+  stopGoogleSpeechOnly();
+  releaseWaveHardware();
+  drawIdleWave();
+
+  phase='keyboard';
+  manualTyping=false;
+  hasSpeechInKb=false;
+  latestTranscript='';
+  sttRetryCount=0;
+  $('kbInput').value='';
+  $('kbInput').classList.remove('hearing');
+  $('kbBox').classList.add('activePhase');
+  $('kbMeta').textContent='🎙 已自動開啟語音（停 0.5 秒即譯）';
+  $('waveStateTxt').textContent=lastWaveSummary;
+  $('dot').className='dot kb';
+  $('cycBar').className='';
+  $('cycBar').style.width='0%';
+
+  const totalMs=kbSec*1000;
+  const startAt=Date.now();
+  kbDeadline=startAt+totalMs;
+
+  phaseTicker=setInterval(()=>{
+    if(myEpoch!==phaseEpoch||phase!=='keyboard')return;
+    const now=Date.now();
+    const elapsed=now-startAt;
+    const rem=Math.max(0,(kbDeadline-now)/1000).toFixed(1);
+    $('cycBar').style.width=Math.min(100,(elapsed/totalMs)*100)+'%';
+    if(!hasSpeechInKb&&!manualTyping&&sttRec){
+      const langLabel=sttLang==='yue-Hant-HK'?'廣東話':'英文';
+      $('stTxt').textContent=`🎙 ① 鍵盤語音(${langLabel})監聽中（剩 ${rem}s · 第${roundNum}輪）`;
+    }
+  },80);
+
+  phaseEndTimer=setTimeout(()=>{
+    if(myEpoch===phaseEpoch&&phase==='keyboard'){
+      finishKeyboardPhase(false);
+    }
+  },totalMs);
+
+  playSoftCue('kb');
+  launchSpeechRecognitionInstance(myEpoch);
+}
+
+function launchSpeechRecognitionInstance(myEpoch){
+  if(myEpoch!==phaseEpoch||phase!=='keyboard'||!autoLoop||ttsBusy||manualTyping)return;
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR)return;
+
+  stopGoogleSpeechOnly();
+  const r=new SR();
+  r.lang=sttLang;
+  r.continuous=true;
+  r.interimResults=true;
+  sttRec=r;
+
+  let started=false;
+  const langLabel=sttLang==='yue-Hant-HK'?'廣東話':'英文';
+
+  const bootGuard=setTimeout(()=>{
+    if(myEpoch===phaseEpoch&&phase==='keyboard'&&!started&&!manualTyping){
+      $('dot').className='dot';
+      $('stTxt').textContent='👆 輕觸螢幕任何位置即啟動自動語音錄音';
+    }
+  },950);
+
+  r.onstart=()=>{
+    if(myEpoch!==phaseEpoch||phase!=='keyboard')return;
+    clearTimeout(bootGuard);
+    started=true;
+    sttRetryCount=0;
+    $('dot').className=hasSpeechInKb?'dot voice':'dot kb';
+    $('kbMeta').textContent=`🎙 自動收音中（${langLabel} · 停0.5s即譯）`;
+  };
+
+  r.onresult=e=>{
+    if(myEpoch!==phaseEpoch||phase!=='keyboard'||!autoLoop||ttsBusy||manualTyping)return;
+    let combined='';
+    for(let i=0;i<e.results.length;i++){
+      const seg=(e.results[i][0]&&e.results[i][0].transcript||'').trim();
+      if(seg)combined+=(combined?' ':'')+seg;
+    }
+    if(!combined)return;
+
+    hasSpeechInKb=true;
+    latestTranscript=combined;
+    $('kbInput').value=combined;
+    $('kbInput').classList.add('hearing');
+    $('dot').className='dot voice';
+    $('cycBar').classList.add('rec');
+    $('stTxt').textContent='🔴 鍵盤收到語音（停口 0.5 秒開始翻譯 → Wave）…';
+
+    if(kbSilenceTimer)clearTimeout(kbSilenceTimer);
+    kbSilenceTimer=setTimeout(()=>{
+      if(myEpoch===phaseEpoch&&phase==='keyboard'&&latestTranscript){
+        finishKeyboardPhase(false);
+      }
+    },KB_SILENCE_MS);
+  };
+
+  r.onerror=e=>{
+    if(myEpoch!==phaseEpoch||phase!=='keyboard')return;
+    clearTimeout(bootGuard);
+    if(e.error==='not-allowed'||e.error==='service-not-allowed'){
+      autoLoop=false;
+      updateListenBtn();
+      stopLoopUI('❌ 請允許 Chrome 咪高峰權限');
+      showMsg('❌ Chrome 咪高峰權限被拒絕，請喺網址列左側開啟咪高峰權限',false);
+      return;
+    }
+    if((e.error==='audio-capture'||e.error==='aborted')&&sttRetryCount<4&&Date.now()<kbDeadline-500){
+      sttRetryCount++;
+      stopGoogleSpeechOnly();
+      sttRetryTimer=setTimeout(()=>{
+        if(myEpoch===phaseEpoch&&phase==='keyboard')launchSpeechRecognitionInstance(myEpoch);
+      },260);
+    }
+  };
+
+  r.onend=()=>{
+    if(myEpoch!==phaseEpoch||phase!=='keyboard')return;
+    clearTimeout(bootGuard);
+    sttRec=null;
+    if(latestTranscript){
+      finishKeyboardPhase(false);
+      return;
+    }
+    if(autoLoop&&!ttsBusy&&!manualTyping&&Date.now()<kbDeadline-350){
+      const delay=started?130:340;
+      sttRetryTimer=setTimeout(()=>{
+        if(myEpoch===phaseEpoch&&phase==='keyboard')launchSpeechRecognitionInstance(myEpoch);
+      },delay);
+    }
+  };
+
+  try{
+    r.start();
+  }catch(_){
+    clearTimeout(bootGuard);
+    if(sttRetryCount<3&&Date.now()<kbDeadline-500){
+      sttRetryCount++;
+      sttRetryTimer=setTimeout(()=>{
+        if(myEpoch===phaseEpoch&&phase==='keyboard')launchSpeechRecognitionInstance(myEpoch);
+      },260);
+    }else{
+      $('stTxt').textContent='👆 輕觸螢幕任何位置即啟動自動語音錄音';
+    }
+  }
+}
+
+$('kbInput').addEventListener('focus',()=>{
+  ensureAudioCtxUnlocked();
+  if(phase==='keyboard'&&!hasSpeechInKb){
+    manualTyping=true;
+    stopGoogleSpeechOnly();
+    $('dot').className='dot kb';
+    $('kbMeta').textContent='⌨️ 手動鍵盤模式（停 0.5 秒即譯 → Wave）';
+    $('stTxt').textContent='⌨️ 鍵盤輸入中（停 0.5 秒自動翻譯並觸發 Wave）';
+  }
+});
+
+$('kbInput').addEventListener('input',()=>{
+  if(phase!=='keyboard'||!manualTyping)return;
+  const txt=$('kbInput').value.trim();
+  if(kbSilenceTimer)clearTimeout(kbSilenceTimer);
+  if(!txt){
+    hasSpeechInKb=false;
+    latestTranscript='';
+    $('kbInput').classList.remove('hearing');
+    return;
+  }
+  hasSpeechInKb=true;
+  latestTranscript=txt;
+  $('kbInput').classList.add('hearing');
+  $('dot').className='dot voice';
+  $('cycBar').classList.add('rec');
+  kbSilenceTimer=setTimeout(()=>{
+    if(phase==='keyboard'&&latestTranscript){
+      finishKeyboardPhase(false);
+    }
+  },KB_SILENCE_MS);
+});
+
+$('kbInput').addEventListener('blur',()=>{
+  if(manualTyping&&phase==='keyboard'&&!$('kbInput').value.trim()){
+    manualTyping=false;
+    if(Date.now()<kbDeadline-400){
+      launchSpeechRecognitionInstance(phaseEpoch);
+    }
+  }
+});
+
+$('kbClrBtn').onclick=()=>{
+  ensureAudioCtxUnlocked();
+  $('kbInput').value='';
+  latestTranscript='';
+  hasSpeechInKb=false;
+  manualTyping=false;
+  if(kbSilenceTimer){clearTimeout(kbSilenceTimer);kbSilenceTimer=null;}
+  $('kbInput').classList.remove('hearing');
+  if(autoLoop&&!ttsBusy)enterKeyboardPhase();
+};
+
+$('kbSendBtn').onclick=()=>{
+  ensureAudioCtxUnlocked();
+  if(phase==='keyboard'){
+    finishKeyboardPhase(true);
+  }else{
+    const txt=$('kbInput').value.trim();
+    if(txt){
+      $('kbInput').value='';
+      processTextPipeline(txt,performance.now(),'🎙 鍵盤');
+    }
+  }
+};
+
+$('kbInput').addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){
+    e.preventDefault();
+    $('kbSendBtn').click();
+  }
+});
+
+async function finishKeyboardPhase(manual){
+  if(phase!=='keyboard')return;
+  const myEpoch=++phaseEpoch;
+  phase='switching';
+  clearAllTimers();
+
+  const text=(latestTranscript||$('kbInput').value||'').trim();
+  latestTranscript='';
+  hasSpeechInKb=false;
+  manualTyping=false;
+  $('kbInput').value='';
+  $('kbInput').classList.remove('hearing');
+  $('kbBox').classList.remove('activePhase');
+  $('kbInput').blur();
+
+  if(text){
+    playSoftCue('send');
+    $('kbMeta').textContent='✅ 已開始翻譯，正觸發 ② Wave…';
+    processTextPipeline(text,performance.now(),'🎙 鍵盤');
+  }else{
+    $('kbMeta').textContent=manual?'手動切換至 ② Wave':'鍵盤夠鐘無聲 → 自動觸發 ② Wave';
+  }
+
+  $('dot').className='dot';
+  $('stTxt').textContent='⏳ 釋放語音咪高峰，啟動 ② Wave…';
+
+  await stopGoogleSpeechAndWait();
+  if(myEpoch!==phaseEpoch||!autoLoop||ttsBusy)return;
+
+  setTimeout(()=>{
+    if(myEpoch===phaseEpoch&&autoLoop&&!ttsBusy){
+      enterWavePhase();
+    }
+  },KB_TO_WAVE_MS);
+}
+
+/* --- 階段 ②：Wave 波形錄音（去 DC Offset ＋ 浮點高精準停口 0.5 秒觸發） --- */
+async function enterWavePhase(){
+  if(!autoLoop||ttsBusy)return;
+  const myEpoch=++phaseEpoch;
+  clearAllTimers();
+  stopGoogleSpeechOnly();
+  releaseWaveHardware();
+
+  phase='wave';
+  waveVoiceTriggered=false;
+  waveFirstVoiceAt=0;
+  waveLastVoiceAt=0;
+  waveSpeechPeak=0;
+  wavePeakRms=0;
+  waveSmoothRms=0;
+  waveMediaChunks=[];
+  waveStartPerf=performance.now();
+  waveCalibDone=false;
+  waveCalibSamples=[];
+
+  $('kbBox').classList.remove('activePhase');
+  $('wavePanel').classList.add('activeWave');
+  $('dot').className='dot wave';
+  $('cycBar').className='waveBar';
+  $('cycBar').style.width='0%';
+  $('waveStateTxt').textContent='🌊 ② Wave 校正底噪中…';
+
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+
+    if(myEpoch!==phaseEpoch||!autoLoop||ttsBusy){
+      stream.getTracks().forEach(t=>t.stop());
+      return;
+    }
+
+    waveStream=stream;
+    waveStartPerf=performance.now();
+
+    const mimeList=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus'];
+    const mimeType=mimeList.find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m))||'';
+    waveRecorder=mimeType?new MediaRecorder(stream,{mimeType}):new MediaRecorder(stream);
+    waveRecorder.ondataavailable=e=>{
+      if(e.data&&e.data.size>0)waveMediaChunks.push(e.data);
+    };
+    waveRecorder.start(80);
+
+    try{
+      const ctx=ensureAudioCtxUnlocked();
+      if(ctx){
+        if(ctx.state==='suspended')ctx.resume().catch(()=>{});
+        waveSrcNode=ctx.createMediaStreamSource(stream);
+        waveAnalyser=ctx.createAnalyser();
+        waveAnalyser.fftSize=1024;
+        waveFloatBuf=new Float32Array(waveAnalyser.fftSize);
+        waveByteBuf=new Uint8Array(waveAnalyser.fftSize);
+        waveSrcNode.connect(waveAnalyser);
+      }
+    }catch(_){}
+
+    const targetMs=waveSec*1000;
+    const startAt=Date.now();
+    phaseTicker=setInterval(()=>{
+      if(myEpoch!==phaseEpoch||phase!=='wave')return;
+      const elapsed=Date.now()-startAt;
+      const rem=Math.max(0,(targetMs-elapsed)/1000).toFixed(1);
+      $('cycBar').style.width=Math.min(100,(elapsed/targetMs)*100)+'%';
+      if(!waveVoiceTriggered){
+        $('stTxt').textContent=`🌊 ② Wave 等待開口（剩 ${rem}s · 第${roundNum}輪）`;
+      }else{
+        const nowP=performance.now();
+        if((nowP-waveFirstVoiceAt)>=WAVE_MIN_SPEECH_MS && (nowP-waveLastVoiceAt)>=WAVE_SILENCE_MS){
+          finishWavePhase('silence');
+        }
+      }
+    },50);
+
+    drawWaveLoop(myEpoch);
+
+    phaseEndTimer=setTimeout(()=>{
+      if(myEpoch===phaseEpoch&&phase==='wave'){
+        finishWavePhase('timeout');
+      }
+    },targetMs);
+
+  }catch(err){
+    lastWaveSummary='❌ Wave 開咪失敗：'+(err.message||err);
+    $('waveStateTxt').textContent=lastWaveSummary;
+    showMsg(lastWaveSummary,false);
+    setTimeout(()=>{
+      if(myEpoch===phaseEpoch&&autoLoop&&!ttsBusy){
+        roundNum++;
+        enterKeyboardPhase();
+      }
+    },1000);
+  }
+}
+
+function readDcRemovedSamples(){
+  const len=waveAnalyser.fftSize;
+  if(waveAnalyser.getFloatTimeDomainData){
+    waveAnalyser.getFloatTimeDomainData(waveFloatBuf);
+    let sum=0;
+    for(let i=0;i<len;i++)sum+=waveFloatBuf[i];
+    const mean=sum/len;
+    let sumSq=0;
+    for(let i=0;i<len;i++){
+      const v=waveFloatBuf[i]-mean;
+      waveFloatBuf[i]=v;
+      sumSq+=v*v;
+    }
+    return {rms:Math.sqrt(sumSq/len), buf:waveFloatBuf, len};
+  }else{
+    waveAnalyser.getByteTimeDomainData(waveByteBuf);
+    let sum=0;
+    for(let i=0;i<len;i++)sum+=waveByteBuf[i];
+    const mean=sum/len;
+    let sumSq=0;
+    for(let i=0;i<len;i++){
+      const v=(waveByteBuf[i]-mean)/128;
+      waveFloatBuf[i]=v;
+      sumSq+=v*v;
+    }
+    return {rms:Math.sqrt(sumSq/len), buf:waveFloatBuf, len};
+  }
+}
+
+function drawWaveLoop(myEpoch){
+  if(myEpoch!==phaseEpoch||phase!=='wave')return;
+
+  const w=waveCanvas.width, h=waveCanvas.height;
+  waveCtx.fillStyle='#0a0e17';
+  waveCtx.fillRect(0,0,w,h);
+
+  if(waveAnalyser){
+    const {rms, buf, len}=readDcRemovedSamples();
+    waveSmoothRms = waveSmoothRms===0 ? rms : (waveSmoothRms*0.55 + rms*0.45);
+    const level=waveSmoothRms;
+    const now=performance.now();
+    const sinceStart=now-waveStartPerf;
+
+    if(!waveCalibDone){
+      if(sinceStart>=50)waveCalibSamples.push(level);
+      if(sinceStart>=WAVE_CALIB_MS){
+        waveCalibDone=true;
+        if(waveCalibSamples.length){
+          waveCalibSamples.sort((a,b)=>a-b);
+          const idx=Math.floor(waveCalibSamples.length*0.25);
+          waveNoiseFloor=Math.min(0.03,Math.max(0.0005,waveCalibSamples[idx]));
+        }
+        $('waveStateTxt').textContent='🌊 ② Wave 監聽中（過紅線開口，停 0.5s 即譯）';
+      }
+    }
+
+    const startTh=getDynamicStartThreshold(waveNoiseFloor);
+    let activeStopTh=null;
+
+    if(waveCalibDone){
+      if(level>wavePeakRms)wavePeakRms=level;
+
+      if(!waveVoiceTriggered){
+        if(level<waveNoiseFloor){
+          waveNoiseFloor=waveNoiseFloor*0.75 + level*0.25;
+        }else if(level<startTh){
+          waveNoiseFloor=waveNoiseFloor*0.95 + level*0.05;
+        }
+
+        if(level>=startTh){
+          waveVoiceTriggered=true;
+          waveFirstVoiceAt=now;
+          waveLastVoiceAt=now;
+          waveSpeechPeak=level;
+          $('dot').className='dot voice';
+          $('cycBar').classList.add('rec');
+          $('waveStateTxt').textContent='🔴 ② Wave 講話中（停口 0.5s 即譯 · 點此可即譯）';
+          $('stTxt').textContent='🔴 ② Wave 收音中（講完停 0.5s 自動開譯）…';
+        }
+      }else{
+        if(level>waveSpeechPeak)waveSpeechPeak=level;
+        const stopTh=getDynamicStopThreshold(waveNoiseFloor,waveSpeechPeak,startTh);
+        activeStopTh=stopTh;
+
+        if(level>=stopTh){
+          waveLastVoiceAt=now;
+          $('waveStateTxt').textContent='🔴 ② Wave 講話中（停口 0.5s 即譯 · 點此可即譯）';
+        }else{
+          const silentFor=now-waveLastVoiceAt;
+          const spokenFor=now-waveFirstVoiceAt;
+          const remStop=Math.max(0,(WAVE_SILENCE_MS-silentFor)/1000).toFixed(1);
+          $('waveStateTxt').textContent=`⚡ 停口倒數 ${remStop}s → 即刻開始翻譯…`;
+          $('stTxt').textContent=`⚡ ② Wave 停口 ${remStop}s 後即刻翻譯…`;
+
+          if(spokenFor>=WAVE_MIN_SPEECH_MS && silentFor>=WAVE_SILENCE_MS){
+            finishWavePhase('silence');
+            return;
+          }
+        }
+      }
+    }
+
+    $('meterFill').style.width=Math.min(100,(level/RMS_FULL_SCALE)*100).toFixed(1)+'%';
+    syncThresholdUI(level,waveNoiseFloor,startTh,activeStopTh);
+
+    waveCtx.lineWidth=3;
+    waveCtx.strokeStyle=waveVoiceTriggered?'#3ddc84':'#38bdf8';
+    waveCtx.beginPath();
+    const step=w/len;
+    let x=0;
+    for(let i=0;i<len;i++){
+      const y=(0.5 + buf[i]*1.8)*h;
+      if(i===0)waveCtx.moveTo(x,y);
+      else waveCtx.lineTo(x,y);
+      x+=step;
+    }
+    waveCtx.stroke();
+  }
+
+  waveRaf=requestAnimationFrame(()=>drawWaveLoop(myEpoch));
+}
+
+/* 16kHz 清晰 WAV ＋ 去 DC 偏移 ＋ 剪頭尾靜音 ＋ 自動增益 */
+async function decodeTrimAndNormalizeToWav16k(rawBlob, noiseRef){
+  try{
+    const ctx=ensureAudioCtxUnlocked();
+    if(!ctx)return {blob:rawBlob,decoded:false,rms:0,peak:0};
+    const arr=await rawBlob.arrayBuffer();
+    const audioBuf=await ctx.decodeAudioData(arr.slice(0));
+    const ch0=audioBuf.getChannelData(0);
+    const inRate=audioBuf.sampleRate||48000;
+
+    const skip=Math.min(ch0.length,Math.floor(inRate*0.06));
+    let meanSum=0, cntMean=0;
+    for(let i=skip;i<ch0.length;i++){meanSum+=ch0[i];cntMean++;}
+    const dcMean=cntMean?(meanSum/cntMean):0;
+
+    let sumSq=0, peak=0, cnt=0;
+    for(let i=skip;i<ch0.length;i++){
+      const v=ch0[i]-dcMean;
+      const a=v<0?-v:v;
+      if(a>peak)peak=a;
+      sumSq+=v*v;
+      cnt++;
+    }
+    const rms=cnt?Math.sqrt(sumSq/cnt):0;
+    if(peak<0.0002)return {blob:rawBlob,decoded:true,rms,peak};
+
+    const trimTh=Math.max(peak*0.08,(noiseRef||0.003)*1.6,0.0035);
+    let firstIdx=skip, lastIdx=ch0.length-1;
+    for(let i=skip;i<ch0.length;i++){
+      if(Math.abs(ch0[i]-dcMean)>=trimTh){firstIdx=i;break;}
+    }
+    for(let i=ch0.length-1;i>=firstIdx;i--){
+      if(Math.abs(ch0[i]-dcMean)>=trimTh){lastIdx=i;break;}
+    }
+    const pad=Math.floor(inRate*0.18);
+    const startIdx=Math.max(0,firstIdx-pad);
+    const endIdx=Math.min(ch0.length,lastIdx+pad);
+    const srcSlice=(endIdx-startIdx>=inRate*0.25)?ch0.subarray(startIdx,endIdx):ch0;
+
+    const gain=(peak>0.002&&peak<0.65)?Math.min(7,0.82/peak):1;
+
+    const targetRate=16000;
+    let samples, outRate;
+    if(inRate>targetRate){
+      const ratio=inRate/targetRate;
+      const newLen=Math.max(1,Math.floor(srcSlice.length/ratio));
+      samples=new Float32Array(newLen);
+      for(let i=0;i<newLen;i++){
+        const s0=Math.floor(i*ratio);
+        const s1=Math.min(srcSlice.length,Math.floor((i+1)*ratio));
+        let acc=0, n=0;
+        for(let j=s0;j<s1;j++){acc+=(srcSlice[j]-dcMean);n++;}
+        samples[i]=(n?acc/n:(srcSlice[s0]-dcMean))*gain;
+      }
+      outRate=targetRate;
+    }else{
+      samples=new Float32Array(srcSlice.length);
+      for(let i=0;i<srcSlice.length;i++)samples[i]=(srcSlice[i]-dcMean)*gain;
+      outRate=inRate;
+    }
+
+    const buf=new ArrayBuffer(44+samples.length*2);
+    const view=new DataView(buf);
+    const wStr=(pos,str)=>{for(let i=0;i<str.length;i++)view.setUint8(pos+i,str.charCodeAt(i));};
+
+    wStr(0,'RIFF');
+    view.setUint32(4,36+samples.length*2,true);
+    wStr(8,'WAVE');
+    wStr(12,'fmt ');
+    view.setUint32(16,16,true);
+    view.setUint16(20,1,true);
+    view.setUint16(22,1,true);
+    view.setUint32(24,outRate,true);
+    view.setUint32(28,outRate*2,true);
+    view.setUint16(32,2,true);
+    view.setUint16(34,16,true);
+    wStr(36,'data');
+    view.setUint32(40,samples.length*2,true);
+
+    let p=44;
+    for(let i=0;i<samples.length;i++){
+      const s=Math.max(-1,Math.min(1,samples[i]));
+      view.setInt16(p,s<0?s*0x8000:s*0x7fff,true);
+      p+=2;
+    }
+    return {blob:new Blob([buf],{type:'audio/wav'}),decoded:true,rms,peak};
+  }catch(_){
+    return {blob:rawBlob,decoded:false,rms:0,peak:0};
+  }
+}
+
+function setReplayBlob(blob){
+  if(lastWaveBlobUrl){
+    try{URL.revokeObjectURL(lastWaveBlobUrl);}catch(_){}
+    lastWaveBlobUrl='';
+  }
+  if(blob&&blob.size>0){
+    lastWaveBlobUrl=URL.createObjectURL(blob);
+    $('wavePlayBtn').disabled=false;
+  }
+}
+
+function finishWavePhase(reason='timeout'){
+  if(phase!=='wave')return;
+  const myEpoch=++phaseEpoch;
+  phase='switching';
+  clearAllTimers();
+  if(waveRaf){cancelAnimationFrame(waveRaf);waveRaf=null;}
+
+  const tStop=performance.now();
+  const liveTriggered=waveVoiceTriggered;
+  const noiseSnap=waveNoiseFloor;
+  const peakSnap=wavePeakRms;
+  const rec=waveRecorder;
+  const mime=(rec&&rec.mimeType)||'audio/webm';
+
+  if(liveTriggered||waveSens>=100){
+    $('heardBar').textContent=reason==='silence'
+      ? '⚡ 停口 0.5s 觸發，即時開始翻譯…'
+      : (reason==='tap'?'⚡ 手動點觸 Wave，即時翻譯…':'🌊 Wave 完畢，即時翻譯…');
+  }
+
+  const handleRecordedBlob=async rawBlob=>{
+    releaseWaveHardware();
+    drawIdleWave();
+
+    $('dot').className='dot';
+    $('stTxt').textContent='⏳ Wave 完畢，自動重開 ① 鍵盤語音…';
+    roundNum++;
+    setTimeout(()=>{
+      if(myEpoch===phaseEpoch&&autoLoop&&!ttsBusy){
+        enterKeyboardPhase();
+      }
+    },WAVE_TO_KB_MS);
+
+    if(!rawBlob||rawBlob.size<400){
+      lastWaveSummary='❌ 上輪Wave無錄音數據';
+      if(phase!=='wave')$('waveStateTxt').textContent=lastWaveSummary;
+      return;
+    }
+
+    const res=await decodeTrimAndNormalizeToWav16k(rawBlob,noiseSnap);
+    setReplayBlob(res.blob);
+
+    const startTh=getDynamicStartThreshold(noiseSnap);
+    const score=Math.min(100,Math.round((Math.max(peakSnap,res.rms)/RMS_FULL_SCALE)*100));
+    const thScore=Math.min(100,Math.round((startTh/RMS_FULL_SCALE)*100));
+
+    if(res.decoded&&res.peak<0.0002){
+      lastWaveSummary='⚠️ 上輪Wave錄到全靜音（可按試聽）';
+      if(phase!=='wave')$('waveStateTxt').textContent=lastWaveSummary;
+      return;
+    }
+
+    const shouldSend=liveTriggered || (waveSens>=100 && res.peak>=0.002) || (!res.decoded && rawBlob.size>1200);
+
+    if(!shouldSend){
+      lastWaveSummary=`🌊 上輪Wave無開口（峰${score} < 檻${thScore}）`;
+      if(phase!=='wave')$('waveStateTxt').textContent=lastWaveSummary;
+      return;
+    }
+
+    if(!keyEl.value.trim()){
+      lastWaveSummary=`⚠️ Wave有聲(峰${score})但未設JSON/Key`;
+      if(phase!=='wave')$('waveStateTxt').textContent=lastWaveSummary;
+      showMsg('⚠️ Wave 已收音，請先按左上角「📂 匯入JSON」',false);
+      return;
+    }
+
+    const prepMs=Math.round(performance.now()-tStop);
+    playSoftCue('send');
+    const tagTxt=reason==='silence'?'停口即譯':(reason==='tap'?'點觸即譯':'夠鐘即譯');
+    lastWaveSummary=`⚡ ${tagTxt}（${Math.round(res.blob.size/1024)}KB · 轉${prepMs}ms）`;
+    if(phase!=='wave')$('waveStateTxt').textContent=lastWaveSummary;
+
+    processWaveDirectPipeline(res.blob,tStop,prepMs);
+  };
+
+  if(rec&&rec.state!=='inactive'){
+    rec.onstop=()=>{
+      const blob=new Blob(waveMediaChunks,{type:mime});
+      waveMediaChunks=[];
+      handleRecordedBlob(blob);
+    };
+    try{rec.stop();}catch(_){handleRecordedBlob(null);}
+  }else{
+    handleRecordedBlob(null);
+  }
+}
+
+/* --- 底部控制按鈕與手勢解鎖 --- */
+function updateListenBtn(){
+  const b=$('toggleListen');
+  if(autoLoop){
+    b.textContent='⏸ 暫停';
+    b.classList.remove('paused');
+  }else{
+    b.textContent='▶ 開始';
+    b.classList.add('paused');
+  }
+}
+updateListenBtn();
+
+$('toggleListen').onclick=()=>{
+  ensureAudioCtxUnlocked();
+  autoLoop=!autoLoop;
+  updateListenBtn();
+  if(autoLoop){
+    enterKeyboardPhase();
+  }else{
+    stopLoopUI('⏸ 已暫停交替循環');
+  }
+};
+
+$('switchPhaseBtn').onclick=()=>{
+  ensureAudioCtxUnlocked();
+  if(!autoLoop){
+    autoLoop=true;
+    updateListenBtn();
+    enterKeyboardPhase();
+    return;
+  }
+  if(phase==='keyboard')finishKeyboardPhase(true);
+  else if(phase==='wave')finishWavePhase('manual');
+};
+
+document.addEventListener('pointerdown',()=>{
+  ensureAudioCtxUnlocked();
+  if(autoLoop&&!ttsBusy&&!manualTyping){
+    if(phase==='idle'){
+      enterKeyboardPhase();
+    }else if(phase==='keyboard'&&!sttRec){
+      launchSpeechRecognitionInstance(phaseEpoch);
+    }
+  }
+},{passive:true});
+
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='hidden'&&phase==='wave'){
+    releaseWaveHardware();
+  }else if(document.visibilityState==='visible'&&autoLoop&&!ttsBusy&&!manualTyping){
+    if(phase==='idle'||(phase==='keyboard'&&!sttRec)){
+      enterKeyboardPhase();
+    }
+  }
+});
+
+/* --- 英國英文 (en-GB) 朗讀 --- */
+let ttsBusy=false, ttsTimer=null, ttsEpoch=0;
+
+function stopAllSpeech(){
+  ttsEpoch++;
+  if(ttsTimer){clearTimeout(ttsTimer);ttsTimer=null;}
+  ttsBusy=false;
+  try{
+    speechSynthesis.pause();
+    speechSynthesis.cancel();
+    setTimeout(()=>{
+      try{speechSynthesis.pause();speechSynthesis.cancel();}catch(_){}
+    },60);
+  }catch(_){}
+}
+
+function pickBritishVoice(){
+  const voices=speechSynthesis.getVoices()||[];
+  return voices.find(v=>/en[-_]GB/i.test(v.lang)&&/google|uk|british/i.test(v.name))
+      || voices.find(v=>/en[-_]GB/i.test(v.lang))
+      || null;
+}
+
+function sayEnglish(text){
+  if(speakMode==='off'){
+    stopAllSpeech();
+    return;
+  }
+  if(!text||text.startsWith('一打開已自動')||text==='等待語音輸入…'||text==='翻譯中…'||text==='（無內容）')return;
+  const myEpoch=++ttsEpoch;
+  if(ttsTimer){clearTimeout(ttsTimer);ttsTimer=null;}
+  try{speechSynthesis.pause();speechSynthesis.cancel();}catch(_){}
+
+  ttsBusy=true;
+  const resumePhase=(phase==='wave')?'wave':'keyboard';
+  stopLoopUI('🔊 朗讀英國英文中…');
+
+  setTimeout(()=>{
+    if(myEpoch!==ttsEpoch||speakMode==='off'){
+      stopAllSpeech();
+      if(autoLoop)enterKeyboardPhase();
+      return;
+    }
+    const u=new SpeechSynthesisUtterance(text);
+    u.lang='en-GB';
+    const v=pickBritishVoice();
+    if(v)u.voice=v;
+
+    const done=()=>{
+      if(myEpoch!==ttsEpoch)return;
+      if(ttsTimer){clearTimeout(ttsTimer);ttsTimer=null;}
+      ttsTimer=setTimeout(()=>{
+        if(myEpoch===ttsEpoch){
+          ttsBusy=false;
+          ttsTimer=null;
+          if(autoLoop){
+            if(resumePhase==='wave')enterWavePhase();
+            else enterKeyboardPhase();
+          }
+        }
+      },250);
+    };
+    u.onend=done;
+    u.onerror=done;
+    u.oncancel=done;
+    ttsTimer=setTimeout(done,Math.min(12000,Math.max(2500,text.length*115)));
+    try{speechSynthesis.speak(u);}catch(_){done();}
+  },65);
+}
+
+$('speakEnBtn').onclick=e=>{
+  e.stopPropagation();
+  ensureAudioCtxUnlocked();
+  if(speakMode==='off'){
+    showMsg('目前為「🔇 英文朗讀:關」，點頂部按鈕切換先可朗讀',false);
+    return;
+  }
+  sayEnglish(curEnText);
+};
+
+/* --- API 與 OAuth --- */
+let cachedToken='', cachedExp=0, cachedEmail='', transV3Disabled=false;
+
+modeEl.onchange=()=>{localStorage.setItem('gmode',modeEl.value);cachedToken='';cachedExp=0;transV3Disabled=false;waveModelFailedMap={};};
+regEl.onchange=()=>{localStorage.setItem('gregion',regEl.value);waveModelFailedMap={};};
+$('impBtn').onclick=()=>$('jsonFile').click();
+$('jsonFile').onchange=async e=>{
+  const f=e.target.files&&e.target.files[0];
+  e.target.value='';
+  if(!f)return;
+  try{
+    const txt=(await f.text()).replace(/^\uFEFF/,'').trim();
+    const sa=parseSA(txt);
+    const compact=JSON.stringify(sa);
+    modeEl.value='sa';keyEl.value=compact;
+    localStorage.setItem('gmode','sa');localStorage.setItem('gkey',compact);
+    cachedToken='';cachedExp=0;transV3Disabled=false;waveModelFailedMap={};
+    syncTopUI();
+    showMsg('✅ 已匯入：'+sa.client_email,true);
+    $('testApi').click();
+  }catch(err){showMsg('❌ 匯入失敗：'+err.message,false);}
+};
+
+$('saveApi').onclick=()=>{
+  localStorage.setItem('gmode',modeEl.value);
+  localStorage.setItem('gkey',keyEl.value.trim());
+  localStorage.setItem('gmod_wave_v4',modWaveEl.value.trim()||'gemini-2.5-flash-lite');
+  localStorage.setItem('gwave_tmode_v2',waveTransModeEl.value);
+  localStorage.setItem('gmod_rep',modRepEl.value.trim()||'gemini-3.5-flash-lite');
+  localStorage.setItem('gregion',regEl.value);
+  cachedToken='';cachedExp=0;transV3Disabled=false;waveModelFailedMap={};
+  syncWavePresetDropdown();
+  keyEl.blur();syncTopUI();
+  showMsg('✅ 已儲存設定（Wave：'+modWaveEl.value.trim()+'）',true);
+};
+
+const b64u=buf=>{
+  let s='',u=new Uint8Array(buf);
+  for(let i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);
+  return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+};
+const strB64u=s=>b64u(new TextEncoder().encode(s));
+
+function parseSA(rawJson){
+  const clean=String(rawJson||'').replace(/^\uFEFF/,'').trim();
+  if(/^(AQ\.|AIza)/.test(clean))throw new Error('框內係 API Key（非 JSON），請按「📂 揀選服務帳戶 .json 檔案」');
+  const s=clean.indexOf('{'), e=clean.lastIndexOf('}');
+  const body=(s>=0&&e>s)?clean.slice(s,e+1).replace(/[“”]/g,'"'):clean;
+  let sa;
+  try{sa=JSON.parse(body);}catch(_){throw new Error('JSON 格式無效');}
+  if(!sa.client_email||!sa.private_key)throw new Error('JSON 缺少 client_email 或 private_key');
+  return sa;
+}
+
+async function getAccessToken(rawJson){
+  const sa=parseSA(rawJson);
+  const now=Math.floor(Date.now()/1000);
+  if(cachedToken&&cachedEmail===sa.client_email&&now<cachedExp-120){
+    return {token:cachedToken,project:sa.project_id};
+  }
+  const pem=sa.private_key.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s+/g,'');
+  const bin=atob(pem),der=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)der[i]=bin.charCodeAt(i);
+  const cryptoKey=await crypto.subtle.importKey('pkcs8',der.buffer,{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['sign']);
+  const hdr=strB64u(JSON.stringify({alg:'RS256',typ:'JWT'}));
+  const pay=strB64u(JSON.stringify({
+    iss:sa.client_email,sub:sa.client_email,
+    aud:sa.token_uri||'https://oauth2.googleapis.com/token',
+    iat:now,exp:now+3600,scope:'https://www.googleapis.com/auth/cloud-platform'
+  }));
+  const sig=await crypto.subtle.sign('RSASSA-PKCS1-v1_5',cryptoKey,new TextEncoder().encode(hdr+'.'+pay));
+  const jwt=hdr+'.'+pay+'.'+b64u(sig);
+  const r=await fetch(sa.token_uri||'https://oauth2.googleapis.com/token',{
+    method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},
+    body:'grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion='+encodeURIComponent(jwt)
+  });
+  const j=await r.json();
+  if(!r.ok)throw new Error('OAuth 失敗：'+(j.error_description||j.error||r.status));
+  cachedToken=j.access_token;cachedExp=now+(j.expires_in||3600);cachedEmail=sa.client_email;
+  return {token:cachedToken,project:sa.project_id};
+}
+
+function getThinkingConfig(model){
+  const m=(model||'').toLowerCase();
+  if(m.includes('gemini-3')){
+    if(m.includes('3.7')||m.includes('3.8'))return {thinkingLevel:'LOW'};
+    return {thinkingLevel:'MINIMAL'};
+  }
+  if(m.includes('gemini-2.5-pro'))return {thinkingBudget:128};
+  if(m.includes('gemini-2.5'))return {thinkingBudget:0};
+  return null;
+}
+
+async function callGemini(model,bodyObj,timeoutMs=11000){
+  const k=keyEl.value.trim();
+  if(!k)throw new Error('未設定 JSON / Key，請先按左上角匯入');
+  const ctrl=new AbortController();
+  const timer=setTimeout(()=>ctrl.abort(),timeoutMs);
+  try{
+    if(modeEl.value==='sa'){
+      const {token,project}=await getAccessToken(k);
+      const reg=regEl.value||'global';
+      const host=reg==='global'?'aiplatform.googleapis.com':`${reg}-aiplatform.googleapis.com`;
+      const url=`https://${host}/v1/projects/${project}/locations/${reg}/publishers/google/models/${model}:generateContent`;
+      let r=await fetch(url,{
+        method:'POST',signal:ctrl.signal,
+        headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},
+        body:JSON.stringify(bodyObj)
+      });
+      let j=await r.json();
+      if(!r.ok&&r.status===404&&reg!=='global'){
+        const gUrl=`https://aiplatform.googleapis.com/v1/projects/${project}/locations/global/publishers/google/models/${model}:generateContent`;
+        r=await fetch(gUrl,{
+          method:'POST',signal:ctrl.signal,
+          headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},
+          body:JSON.stringify(bodyObj)
+        });
+        j=await r.json();
+      }
+      if(!r.ok)throw new Error(r.status+' | '+model+' | '+(j.error&&j.error.message||''));
+      return j;
+    }
+    const url=modeEl.value==='vertex'
+      ? `https://aiplatform.googleapis.com/v1/publishers/google/models/${model}:generateContent`
+      : `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+    const r=await fetch(url,{
+      method:'POST',signal:ctrl.signal,
+      headers:{'Content-Type':'application/json','x-goog-api-key':k},
+      body:JSON.stringify(bodyObj)
+    });
+    const j=await r.json();
+    if(!r.ok)throw new Error(r.status+' | '+model+' | '+(j.error&&j.error.message||''));
+    return j;
+  }finally{
+    clearTimeout(timer);
+  }
+}
+
+/* --- Wave：預設用 gemini-2.5-flash-lite 只出原文＋英國英文，中文交畀 Google Translate --- */
+function blobToBase64(blob){
+  return new Promise((resolve,reject)=>{
+    const fr=new FileReader();
+    fr.onloadend=()=>resolve(String(fr.result||'').split(',')[1]||'');
+    fr.onerror=reject;
+    fr.readAsDataURL(blob);
+  });
+}
+
+async function transcribeAndTranslateWaveBlob(blob){
+  const base64=await blobToBase64(blob);
+  if(!base64)return {text:'',en:'',zh:'',model:''};
+  const cleanMime=(blob.type||'audio/wav').split(';')[0];
+  const primaryModel=modWaveEl.value.trim()||'gemini-2.5-flash-lite';
+  const tMode=waveTransModeEl.value||'hybrid';
+
+  const candidates=[primaryModel,'gemini-2.5-flash-lite','gemini-2.5-flash','gemini-3.5-flash-lite','gemini-3.5-flash']
+    .filter((v,i,a)=>v&&a.indexOf(v)===i&&!waveModelFailedMap[v]);
+  if(!candidates.length)candidates.push(primaryModel);
+
+  let promptText='';
+  if(tMode==='hybrid'){
+    // 2.5 Lite 專心聽寫原文＋翻譯英國英文（唔譯中文，中文交 Google Translate）
+    promptText='Listen to this audio (Hong Kong Cantonese or English or mixed). Return ONLY valid JSON: {"t":"exact verbatim transcript in original spoken language (Traditional Chinese for Cantonese; English for English)","e":"natural British English (en-GB) translation"}. If there is truly no human speech, return {"t":"","e":""}.';
+  }else if(tMode==='gt'){
+    promptText='Listen carefully to this audio (Hong Kong Cantonese or English or mixed). Transcribe EXACTLY what was spoken in its original language (Traditional Chinese Hong Kong Cantonese for Cantonese; natural English for English). If there is no clear human speech, return {"t":""}. JSON only.';
+  }else{
+    promptText='You are a native Hong Kong Cantonese and British English interpreter. Listen to the audio and return ONLY valid JSON: {"t":"exact verbatim transcript","e":"natural British English (en-GB) translation","z":"natural spoken Hong Kong Cantonese in Traditional Chinese"}. If no human speech, return {"t":"","e":"","z":""}.';
+  }
+
+  const makeBody=m=>{
+    const genCfg={responseMimeType:'application/json',temperature:0.1,maxOutputTokens:220};
+    const tc=getThinkingConfig(m);
+    if(tc)genCfg.thinkingConfig=tc;
+    return {
+      contents:[{
+        role:'user',
+        parts:[
+          {inlineData:{mimeType:cleanMime,data:base64}},
+          {text:promptText}
+        ]
+      }],
+      generationConfig:genCfg
+    };
+  };
+
+  let j=null, usedModel='', lastErr=null;
+  for(const m of candidates){
+    try{
+      usedModel=m;
+      j=await callGemini(m,makeBody(m),10000);
+      break;
+    }catch(e){
+      lastErr=e;
+      if(String(e.message).includes('404'))waveModelFailedMap[m]=true;
+      else throw e;
+    }
+  }
+  if(!j)throw lastErr||new Error('全部 Wave 模型無法連線');
+
+  const raw=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts||[]).map(p=>p.text||'').join('');
+  try{
+    const parsed=JSON.parse(raw.replace(/```json|```/g,'').trim());
+    return {
+      text:String(parsed.t||parsed.text||'').trim(),
+      en:tMode==='gt'?'':String(parsed.e||parsed.en||'').trim(),
+      zh:tMode==='direct'?String(parsed.z||parsed.zh||'').trim():'',
+      model:usedModel
+    };
+  }catch(_){
+    return {text:raw.replace(/```json|```/g,'').trim(),en:'',zh:'',model:usedModel};
+  }
+}
+
+async function processWaveDirectPipeline(blob,tStop,prepMs){
+  const jobId=++latestJobId;
+  const tMode=waveTransModeEl.value||'hybrid';
+  try{
+    const curM=modWaveEl.value.trim()||'gemini-2.5-flash-lite';
+    $('enOut').textContent=`Wave (${curM}) 翻譯中…`;
+    $('zhOut').textContent='Google 廣東話翻譯中…';
+    $('repList').innerHTML='<div class="msg">等待譯文完成後產生答覆…</div>';
+
+    // 1. 先由 gemini-2.5-flash-lite 極速聽音＋譯英國英文
+    const res=await transcribeAndTranslateWaveBlob(blob);
+    const msLite=Math.round(performance.now()-tStop);
+
+    if(!res.text){
+      lastWaveSummary=`🌊 上輪Wave無清晰人聲（${msLite}ms · 可按試聽）`;
+      if(phase!=='wave')$('waveStateTxt').textContent=lastWaveSummary;
+      if(jobId===latestJobId){
+        $('heardBar').textContent='🌊 Wave 錄音無清晰人聲（可按下方「▶ 試聽」）';
+        $('enOut').textContent=curEnText||'等待語音輸入…';
+      }
+      return;
+    }
+
+    // 英國英文一有結果即刻上屏，唔使等中文！
+    let enText=res.en;
+    let enSrc=res.model;
+    if(jobId===latestJobId){
+      $('heardBar').textContent=`👂 🌊 Wave：${res.text}`;
+      if(enText){
+        curEnText=enText;
+        $('enOut').textContent=enText;
+        $('enMeta').textContent=`${enSrc} · 轉${prepMs}ms/共${msLite}ms`;
+        if(speakMode==='auto')sayEnglish(curEnText);
+      }
+    }
+
+    // 2. 中文（香港廣東話）走 Google Translate（如原本已純廣東話則直出）；英文萬一漏空同步由 GT 補上
+    let zhText=res.zh;
+    let zhSrc=res.model;
+
+    const tasks=[];
+    if(!enText){
+      tasks.push(
+        translateOne(res.text,'en-GB').then(r=>{
+          enText=r.text;
+          enSrc=`${res.model}+${r.src}`;
+        })
+      );
+    }
+
+    if(tMode!=='direct'||!zhText){
+      const hasZh=/[\u4e00-\u9fff]/.test(res.text);
+      const hasEn=/[A-Za-z]{2,}/.test(res.text);
+      if(hasZh&&!hasEn){
+        zhText=res.text;
+        zhSrc='原話直出';
+      }else{
+        tasks.push(
+          translateOne(res.text,'yue').then(r=>{
+            zhText=r.text;
+            zhSrc=r.src;
+          })
+        );
+      }
+    }
+
+    if(tasks.length)await Promise.all(tasks);
+
+    const msAll=Math.round(performance.now()-tStop);
+    lastWaveSummary=`✅ Wave完成（英${msLite}ms/全${msAll}ms）：「${res.text.slice(0,12)}」`;
+    if(phase!=='wave')$('waveStateTxt').textContent=lastWaveSummary;
+
+    if(jobId===latestJobId){
+      if(!curEnText||curEnText!==enText){
+        curEnText=enText;
+        $('enOut').textContent=enText||'（無內容）';
+        $('enMeta').textContent=`${enSrc} · 共${msAll}ms`;
+        if(speakMode==='auto'&&curEnText&&!res.en)sayEnglish(curEnText);
+      }
+      $('zhOut').textContent=zhText||'（無內容）';
+      $('zhMeta').textContent=`${zhSrc} · 共${msAll}ms`;
+    }
+
+    pushHist(`🌊 Wave ${res.text}`,enText,zhText);
+    fetchAndRenderReplies(jobId,res.text,enText,zhText,tStop);
+  }catch(e){
+    lastWaveSummary='❌ Wave 翻譯出錯';
+    if(phase!=='wave')$('waveStateTxt').textContent=lastWaveSummary;
+    showMsg('Wave 識別翻譯錯誤：'+e.message,false);
+  }
+}
+
+/* --- Google Translate --- */
+async function translateOne(text,targetLang){
+  const k=keyEl.value.trim();
+
+  if(k&&modeEl.value==='sa'&&!transV3Disabled){
+    try{
+      const {token,project}=await getAccessToken(k);
+      const url=`https://translation.googleapis.com/v3/projects/${project}/locations/global:translateText`;
+      const r=await fetch(url,{
+        method:'POST',
+        headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},
+        body:JSON.stringify({
+          contents:[text],
+          mimeType:'text/plain',
+          targetLanguageCode:targetLang
+        })
+      });
+      if(r.ok){
+        const j=await r.json();
+        const tr=j.translations&&j.translations[0]&&j.translations[0].translatedText;
+        if(tr)return {text:tr.trim(),src:'Google Cloud v3'};
+      }else if(r.status===403||r.status===404){
+        transV3Disabled=true;
+      }
+    }catch(_){
+      transV3Disabled=true;
+    }
+  }
+
+  const url=`https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${encodeURIComponent(targetLang)}&dt=t&q=${encodeURIComponent(text)}`;
+  const r=await fetch(url);
+  if(!r.ok)throw new Error('Google Translate 錯誤 '+r.status);
+  const d=await r.json();
+  const tr=(d[0]||[]).map(x=>x&&x[0]||'').join('').trim();
+  return {text:tr,src:'Google Translate'};
+}
+
+async function translateBothGoogle(text){
+  const hasZh=/[\u4e00-\u9fff]/.test(text);
+  const hasEn=/[A-Za-z]{2,}/.test(text);
+  const zhPromise=(hasZh&&!hasEn)
+    ? Promise.resolve({text,src:'原話直出'})
+    : translateOne(text,'yue');
+  const [enRes,zhRes]=await Promise.all([
+    translateOne(text,'en-GB'),
+    zhPromise
+  ]);
+  return {en:enRes,zh:zhRes};
+}
+
+/* --- 建議答覆（背景非同步） --- */
+async function generateReplies35Lite(heardText,enGB,yueHK){
+  const m=modRepEl.value.trim()||'gemini-3.5-flash-lite';
+  const ctxTxt=hist.slice(0,2).reverse().map(h=>`${h.orig} -> ${h.en}`).join('\n');
+  const prompt=`You are a helpful Hong Kong conversation assistant.
+Based on what was just said:
+Original: ${heardText}
+British English: ${enGB}
+Cantonese: ${yueHK}
+
+Provide 3 short, natural British English (en-GB) reply suggestions that I can say next in this conversation, with natural Hong Kong Cantonese meaning.
+Return ONLY valid JSON:
+{"replies":[{"en":"British English reply","zh":"地道香港廣東話意思"}]}
+Recent context:\n${ctxTxt||'none'}`;
+
+  const genCfg={responseMimeType:'application/json',temperature:0.25,maxOutputTokens:220};
+  const tc=getThinkingConfig(m);
+  if(tc)genCfg.thinkingConfig=tc;
+
+  const j=await callGemini(m,{
+    contents:[{role:'user',parts:[{text:prompt}]}],
+    generationConfig:genCfg
+  },6000);
+  const raw=j.candidates[0].content.parts.map(p=>p.text||'').join('');
+  const o=JSON.parse(raw.replace(/```json|```/g,'').trim());
+  return {model:m,replies:Array.isArray(o.replies)?o.replies:[]};
+}
+
+async function fetchAndRenderReplies(jobId,origText,enText,zhText,t0){
+  if(!keyEl.value.trim())return;
+  if(jobId===latestJobId)$('repMeta').textContent='產生答覆中…';
+  try{
+    const rep=await generateReplies35Lite(origText,enText,zhText);
+    if(jobId!==latestJobId)return;
+    const msAll=Math.round(performance.now()-t0);
+    $('repMeta').textContent=`${rep.model} · 共${msAll}ms`;
+
+    lastReplies=rep.replies;
+    const isOff=(speakMode==='off');
+    if(rep.replies.length){
+      $('repList').innerHTML=rep.replies.map((r,i)=>
+        `<div class="repItem">
+          <div class="repText"><b>${esc(r.en)}</b><small>${esc(r.zh)}</small></div>
+          <button class="spkBtn repSpkBtn ${isOff?'muted':''}" data-i="${i}">${isOff?'🔇':'🔊'}</button>
+        </div>`
+      ).join('');
+      $('repList').querySelectorAll('.repSpkBtn').forEach(btn=>{
+        btn.onclick=e=>{
+          e.stopPropagation();
+          ensureAudioCtxUnlocked();
+          if(speakMode==='off'){
+            showMsg('目前為「🔇 英文朗讀:關」，點頂部按鈕切換先可朗讀',false);
+            return;
+          }
+          const item=lastReplies[btn.dataset.i];
+          if(item)sayEnglish(item.en);
+        };
+      });
+    }else{
+      $('repList').innerHTML='<div class="msg">暫無建議答覆</div>';
+    }
+  }catch(e){
+    if(jobId===latestJobId){
+      $('repMeta').textContent='答覆失敗';
+      $('repList').innerHTML=`<div class="err">答覆錯誤：${esc(e.message)}</div>`;
+    }
+  }
+}
+
+$('testApi').onclick=async()=>{
+  ensureAudioCtxUnlocked();
+  try{
+    const t0=performance.now();
+    const both=await translateBothGoogle('唔該晒，請問呢個幾多錢？');
+    const rep=await generateReplies35Lite('唔該晒，請問呢個幾多錢？',both.en.text,both.zh.text);
+    const ms=Math.round(performance.now()-t0);
+    showMsg(`✅ 測試成功（共 ${ms}ms）｜${both.en.src} ＋ ${rep.model}`,true);
+    $('apiPanel').classList.remove('open');
+  }catch(e){
+    showMsg(`❌ 測試失敗：${e.message}`,false);
+  }
+};
+
+/* --- 鍵盤文字翻譯主流程 --- */
+async function processTextPipeline(text,t0,srcTag='🎙 鍵盤'){
+  const jobId=++latestJobId;
+  try{
+    $('heardBar').textContent=`👂 ${srcTag}：${text}`;
+    $('enOut').textContent='翻譯中…';
+    $('zhOut').textContent='翻譯中…';
+    $('repList').innerHTML='<div class="msg">等待譯文完成後產生答覆…</div>';
+
+    const both=await translateBothGoogle(text);
+    const msTrans=Math.round(performance.now()-t0);
+
+    const enText=both.en.text;
+    const zhText=both.zh.text;
+    if(jobId===latestJobId){
+      curEnText=enText;
+      $('enOut').textContent=enText||'（無內容）';
+      $('zhOut').textContent=zhText||'（無內容）';
+      $('enMeta').textContent=`${both.en.src} · ${msTrans}ms`;
+      $('zhMeta').textContent=`${both.zh.src} · ${msTrans}ms`;
+      if(speakMode==='auto'&&curEnText)sayEnglish(curEnText);
+    }
+
+    pushHist(`${srcTag} ${text}`,enText,zhText);
+    fetchAndRenderReplies(jobId,text,enText,zhText,t0);
+  }catch(e){
+    showMsg('錯誤：'+e.message,false);
+  }
+}
+
+/* --- 紀錄與提示 --- */
+const esc=s=>String(s==null?'':s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+
+function pushHist(orig,en,zh){
+  const time=new Date().toLocaleTimeString('zh-HK',{hour12:false,hour:'2-digit',minute:'2-digit'});
+  hist.unshift({time,orig,en,zh});
+  hist.length=Math.min(hist.length,5);
+  $('histList').innerHTML=hist.map(x=>
+    `<div class="hist"><span>${x.time}</span> ${esc(x.orig)}<br>🇬🇧 ${esc(x.en)}<br>🇭🇰 <span>${esc(x.zh)}</span></div>`
+  ).join('');
+}
+
+function showMsg(m,ok){
+  const el=document.createElement('div');
+  el.className=ok?'ok':'err';
+  el.textContent=m;
+  $('msgBox').prepend(el);
+  setTimeout(()=>el.remove(),15000);
+}
+
+// 一打開頁面即清走殘留語音，自動啟動 ① 語音鍵盤錄音循環
+stopAllSpeech();
+enterKeyboardPhase();
+</script>
+</body>
+</html>
